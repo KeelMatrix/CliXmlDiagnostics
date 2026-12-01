@@ -1,0 +1,77 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  KEELMATRIX_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Validate release notes and package version
+        run: python3 build/check_release.py "$GITHUB_REF_NAME"
+  validate:
+    needs: version
+    uses: ./.github/workflows/validate.yml
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts/packages
+      - name: Verify downloaded archives and release version
+        run: |
+          python3 build/check_release.py "$GITHUB_REF_NAME"
+          python3 build/inspect_package.py artifacts/packages
+      - uses: NuGet/login@v1
+        id: login
+        with:
+          user: dmitriyzen
+      - name: Push package and symbols
+        env:
+          PUBLISH_TOKEN: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/packages/KeelMatrix.CliXmlDiagnostics.${GITHUB_REF_NAME#v}.nupkg" --api-key "$PUBLISH_TOKEN" --source https://api.nuget.org/v3/index.json
+  notes:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Create release from validated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 build/check_release.py "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"

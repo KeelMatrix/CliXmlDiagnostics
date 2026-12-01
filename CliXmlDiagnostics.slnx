@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/KeelMatrix.CliXmlDiagnostics/KeelMatrix.CliXmlDiagnostics.csproj" />
+  <Project Path="tests/CliXmlDiagnostics.Tests/CliXmlDiagnostics.Tests.csproj" />
+</Solution>

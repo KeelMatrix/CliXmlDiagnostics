@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "KeelMatrix.CliXmlDiagnostics": {
+      "visibility": "public-product",
+      "role": "primary"
+    }
+  }
+}

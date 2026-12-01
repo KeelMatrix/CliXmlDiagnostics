@@ -1,0 +1,68 @@
+name: Validate
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  KEELMATRIX_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Check and inspect package
+        shell: pwsh
+        run: ./build/check.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts/packages/
+          if-no-files-found: error
+  consumers:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04, macos-15]
+        framework: [net10.0, net11.0]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts/packages
+      - name: Install and exercise both assets
+        shell: pwsh
+        env:
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          ./build/consumer.ps1 -Feed artifacts/packages -Framework $env:FRAMEWORK
+          ./build/consumer.ps1 -Feed artifacts/packages -Framework $env:FRAMEWORK -UseStandardAsset
+      - name: Trimmed consumer
+        if: matrix.os == 'ubuntu-24.04' && matrix.framework == 'net10.0'
+        shell: pwsh
+        run: ./build/consumer.ps1 -Feed artifacts/packages -Framework net10.0 -Trim
+      - name: .NET Framework consumer
+        if: matrix.os == 'windows-2025' && matrix.framework == 'net10.0'
+        shell: pwsh
+        run: ./build/consumer.ps1 -Feed artifacts/packages -Framework net481
