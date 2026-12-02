@@ -12,7 +12,7 @@ public enum CliXmlDiagnosticCode
     /// <summary>The delimited XML is invalid or contains prohibited markup.</summary>
     InvalidXml,
 
-    /// <summary>The root name, namespace or version is unsupported.</summary>
+    /// <summary>The root name, namespace, version or direct character content is unsupported.</summary>
     UnsupportedEnvelope,
 
     /// <summary>The record has no unambiguous supported projection.</summary>

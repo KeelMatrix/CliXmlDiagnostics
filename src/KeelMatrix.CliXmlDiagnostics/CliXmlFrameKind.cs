@@ -12,7 +12,7 @@ public enum CliXmlFrameKind
     /// <summary>An invalid or incomplete XML envelope.</summary>
     Malformed,
 
-    /// <summary>A well-formed envelope with an unrecognized root or version.</summary>
+    /// <summary>A well-formed envelope with an unrecognized root, version or direct character content.</summary>
     Unsupported,
 
     /// <summary>The unprocessed remainder after a budget was exceeded.</summary>

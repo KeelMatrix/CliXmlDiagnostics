@@ -80,11 +80,22 @@ public static class CliXmlDecoder
                 while (reader.Read())
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    if (reader.NodeType != XmlNodeType.Element) continue;
-                    if (reader.Depth == 0)
-                        supported = IsElement(reader, "Objs") && reader.GetAttribute("Version", "") == "1.1.0.1";
-                    else if (reader.Depth == 1 && --recordsLeft < 0)
-                        return Frame(start, input.Length - start, CliXmlDiagnosticCode.RecordLimit);
+                    if (reader.NodeType == XmlNodeType.Element)
+                    {
+                        if (reader.Depth == 0)
+                            supported = IsElement(reader, "Objs") && reader.GetAttribute("Version", "") == "1.1.0.1";
+                        else if (reader.Depth == 1 && --recordsLeft < 0)
+                            return Frame(start, input.Length - start, CliXmlDiagnosticCode.RecordLimit);
+                    }
+                    else if (supported && reader.Depth == 1 && reader.NodeType is XmlNodeType.Text or XmlNodeType.CDATA)
+                    {
+                        foreach (char value in reader.Value)
+                        {
+                            if (value is ' ' or '\t' or '\r' or '\n') continue;
+                            supported = false;
+                            break;
+                        }
+                    }
                 }
             }
             if (!supported) return Frame(start, end - start, CliXmlDiagnosticCode.UnsupportedEnvelope);

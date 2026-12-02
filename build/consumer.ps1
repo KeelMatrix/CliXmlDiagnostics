@@ -1,3 +1,4 @@
+#Requires -Version 7.4
 # Running out of tree exercises package restore independently of the solution.
 param(
     [Parameter(Mandatory)][string]$Feed,
@@ -16,7 +17,7 @@ if ($packages.Count -ne 1 -or $packages[0].Name -notmatch '^KeelMatrix\.CliXmlDi
 }
 $version = $Matches[1]
 $feedPath = [Security.SecurityElement]::Escape((Resolve-Path -LiteralPath $Feed).Path)
-$parent = (Resolve-Path -LiteralPath $Scratch).Path
+$parent = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Scratch).ProviderPath))
 $consumerDir = Join-Path $parent ('clixml-consumer-' + [guid]::NewGuid().ToString('N'))
 $projectDir = Join-Path $consumerDir 'project'
 $null = New-Item -ItemType Directory -Path $projectDir -Force
@@ -70,7 +71,7 @@ $extra
     Pop-Location
     $env:NUGET_PACKAGES = $oldPackages
     $resolved = (Resolve-Path -LiteralPath $consumerDir).Path
-    if ((Split-Path -Parent $resolved) -ne $parent -or (Split-Path -Leaf $resolved) -notmatch '^clixml-consumer-[0-9a-f]{32}$') {
+    if ([IO.Path]::GetDirectoryName($resolved) -cne $parent -or (Split-Path -Leaf $resolved) -notmatch '^clixml-consumer-[0-9a-f]{32}$') {
         throw "Unexpected consumer directory $resolved"
     }
     Remove-Item -Recurse -Force -LiteralPath $resolved

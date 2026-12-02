@@ -70,6 +70,8 @@ internal sealed class EnvelopeScanner
             }
 
             bool closing = Matches("</");
+            if (closing && depth == 0)
+                return CliXmlDiagnosticCode.IncompleteEnvelope;
             if (!closing && ++depth > depthLimit)
                 return CliXmlDiagnosticCode.DepthLimit;
 
@@ -78,7 +80,7 @@ internal sealed class EnvelopeScanner
                 break;
 
             if (closing || input[position - 2] == '/') depth--;
-            if (depth <= 0) return CliXmlDiagnosticCode.None;
+            if (depth == 0) return CliXmlDiagnosticCode.None;
         }
         return CliXmlDiagnosticCode.IncompleteEnvelope;
     }

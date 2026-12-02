@@ -24,8 +24,26 @@ var bounded = CliXmlDecoder.Decode("😀", new CliXmlDecodeOptions(maxInputCodeU
 if (bounded.Frames[0].DiagnosticCode != CliXmlDiagnosticCode.InputLimit || bounded.Frames[0].Length != 2)
     throw new InvalidOperationException("Incorrect input budget.");
 
+var orphan = "#< CLIXML\n</Obj>" + captured;
+var damaged = CliXmlDecoder.Decode(orphan);
+if (damaged.Input != orphan || damaged.Frames.Count != 1 ||
+    damaged.Frames[0].DiagnosticCode != CliXmlDiagnosticCode.IncompleteEnvelope ||
+    damaged.Frames[0].Start != 0 || damaged.Frames[0].Length != orphan.Length || damaged.Frames[0].Records.Count != 0)
+    throw new InvalidOperationException("An orphan close ended the damaged capture.");
+
+var mixed = captured.Replace("<S S=\"Error\">", "direct text<S S=\"Error\">");
+var unsupported = CliXmlDecoder.Decode(mixed);
+if (unsupported.Frames[0].DiagnosticCode != CliXmlDiagnosticCode.UnsupportedEnvelope ||
+    unsupported.Frames[0].Records.Count != 0 || unsupported.Frames[1].Start != trailer.Start + "direct text".Length)
+    throw new InvalidOperationException("Root character data was lost.");
+
 var framework = (System.Runtime.Versioning.TargetFrameworkAttribute)Attribute.GetCustomAttribute(
     typeof(CliXmlDecoder).Assembly, typeof(System.Runtime.Versioning.TargetFrameworkAttribute));
 if (framework?.FrameworkName != args[0])
     throw new InvalidOperationException("Unexpected library asset: " + framework?.FrameworkName);
 Console.WriteLine(framework.FrameworkName);
+Console.WriteLine(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription + " " +
+    System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture);
+using (var stream = System.IO.File.OpenRead(typeof(CliXmlDecoder).Assembly.Location))
+using (var hash = System.Security.Cryptography.SHA256.Create())
+    Console.WriteLine("Loaded DLL SHA-256 " + BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "").ToLowerInvariant());

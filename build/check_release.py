@@ -7,6 +7,11 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 ID = "KeelMatrix.CliXmlDiagnostics"
+FIRST_VERSION = "0.1.0"
+CATEGORIES = {"Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"}
+INITIAL_HISTORY = re.compile(
+    r"\b(now|no\s+longer|previously|formerly|used\s+to|fixed|fixes|corrected|resolved|"
+    r"addressed|this\s+removes|this\s+fixes|changed\s+from)\b", re.IGNORECASE)
 
 
 def release_notes(tag, version, changelog):
@@ -15,6 +20,10 @@ def release_notes(tag, version, changelog):
     sections = re.split(r"(?m)^## ", changelog)[1:]
     if not sections or sections[0].splitlines()[0] != "[Unreleased]" or len(sections) < 2:
         raise ValueError("Expected Unreleased and a separate dated release section")
+    if any(s.splitlines()[0] == "[Unreleased]" for s in sections[1:]):
+        raise ValueError("Duplicate Unreleased section")
+    if version == FIRST_VERSION and len(sections) != 2:
+        raise ValueError("The initial changelog must have only Unreleased and the first release")
     if tag[1:] in sections[0] or len(sections[0].splitlines()) > 1 and sections[0].partition("\n")[2].strip():
         raise ValueError("Finalize unreleased entries before tagging")
     heading, _, notes = sections[1].partition("\n")
@@ -25,6 +34,16 @@ def release_notes(tag, version, changelog):
         raise ValueError("Ambiguous release entry")
     if not re.search(r"(?m)^- \S", notes) or re.search(r"(?i)\b(unreleased|planned|pending|TBD|not yet published)\b", notes):
         raise ValueError("Missing finalized release notes")
+    parts = re.split(r"(?m)^[ ]{0,3}(#{1,6}[ \t]+[^\n]*)$", notes)
+    headings = parts[1::2]
+    categories = [heading.removeprefix("### ") for heading in headings]
+    if (parts[0].strip() or not headings or any(h != "### " + c or c not in CATEGORIES
+                                               for h, c in zip(headings, categories))
+            or len(categories) != len(set(categories))
+            or any(not re.search(r"(?m)^- \S", body) for body in parts[2::2])):
+        raise ValueError("Expected a distinct changelog category with entries in each section")
+    if version == FIRST_VERSION and (categories != ["Added"] or INITIAL_HISTORY.search(notes)):
+        raise ValueError("Describe initial capabilities under Added only")
     return notes.strip()
 
 

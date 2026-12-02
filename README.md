@@ -37,12 +37,12 @@ The result retains the input until you release the document. Captures may contai
 
 ## Compatibility
 
-The package supplies `net8.0` and `netstandard2.0` assemblies using framework XML APIs. Consumers do not need PowerShell installed. The two target names identify compile-time assets. Use a serviced .NET runtime for deployment.
+Package 0.1.0 supplies `net8.0` and `netstandard2.0` assemblies using framework XML APIs. Its deployment qualification targets are serviced .NET 10 and 11 on Windows x64, Linux x64 and macOS arm64, plus .NET Framework 4.8.1 on Windows 11 x64. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. The [versioned decoder contract](docs/decoding.md#compatibility-across-versions) describes asset selection, the trimmed smoke test and how behavior changes are recorded.
 
 ## Troubleshooting
 
 - **An entire capture is plain text.** Check whether the producer wrote the exact marker on its own line. Already-readable native output needs no conversion.
-- **A frame is malformed or unsupported.** Inspect its original range. For an incomplete envelope, recover a complete capture from the producer if possible.
+- **A frame is malformed or unsupported.** Inspect its original range. A closing tag without an opening root leaves the rest of the capture malformed. Meaningful text directly between root children makes the whole delimited envelope unsupported. For an incomplete envelope, recover a complete capture from the producer if possible.
 - **A record has no display text.** Inspect its disposition and raw stream label. Unknown streams, references and ambiguous object layouts stay available in the original frame.
 - **A limit was reached.** Check the frame diagnostic and the caller's configured limits. Bound capture size at its source. Splitting in the middle of an envelope can make both pieces undecodable.
 

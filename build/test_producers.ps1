@@ -1,4 +1,4 @@
-#Requires -Version 7.3
+#Requires -Version 7.4
 # Load a local Release build and verify literal output from both Windows producers.
 param([string]$PowerShell = (Get-Command pwsh).Source)
 $ErrorActionPreference = 'Stop'

@@ -1,4 +1,4 @@
-#Requires -Version 7.3
+#Requires -Version 7.4
 param(
     [ValidateSet('Source','Package')][string]$Stage = 'Package',
     [string]$Output = 'artifacts/packages'
@@ -21,6 +21,7 @@ try {
     if ($Stage -eq 'Package') {
         dotnet pack src/KeelMatrix.CliXmlDiagnostics -c Release --no-build -p:ContinuousIntegrationBuild=true -o $Output
         python -B build/inspect_package.py $Output
+        python -B build/test_package.py $Output
     }
 } finally {
     Pop-Location

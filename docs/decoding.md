@@ -1,4 +1,4 @@
-# Decoder contract
+# Decoder contract for package 0.1.0
 
 `CliXmlDecoder.Decode(string input, CliXmlDecodeOptions? options = null, CancellationToken cancellationToken = default)` returns a `CliXmlDocument`. Calls are independent and can run concurrently. Options are immutable. A document retains the original string and exposes read-only frames and records.
 
@@ -6,17 +6,19 @@
 
 A marker consists of the exact characters `#< CLIXML` followed by CRLF, CR, LF or the end of input. It starts a line or immediately follows a complete envelope. One initial U+FEFF before a marker occupies its own plain-text range. All other text between envelopes remains plain text, including native trailers. Empty input yields zero frames. The decoder cannot establish who produced a marker or reconstruct the relative ordering of two separately captured streams.
 
-Each frame starts at `Start` and spans `Length` UTF-16 code units. Concatenating those ranges in order reconstructs the input, including malformed text. The decoder stops at the root's closing delimiter, respecting XML declarations, quotes, comments and CDATA. A missing root end consumes the entire remainder. A delimited invalid XML document permits decoding to continue at its end.
+Each frame starts at `Start` and spans `Length` UTF-16 code units. Concatenating those ranges in order reconstructs the input, including malformed text. The decoder stops at the root's closing delimiter, respecting XML declarations, quotes, comments and CDATA. A closing tag before any root opens, or a root that never closes, consumes the entire remainder. A delimited invalid XML document permits decoding to continue at its end.
 
 | Frame kind | Diagnostic | Meaning |
 | --- | --- | --- |
 | PlainText | None | Ordinary text in the capture. |
 | Clixml | None | An `Objs` root in namespace `http://schemas.microsoft.com/powershell/2004/04` with unqualified `Version="1.1.0.1"`. A prefix is optional. Empty roots have zero records. |
 | Malformed | IncompleteEnvelope or InvalidXml | No complete root was found, or XML validation failed. DTDs are prohibited. |
-| Unsupported | UnsupportedEnvelope | An unrecognized root, namespace or version. |
+| Unsupported | UnsupportedEnvelope | An unrecognized root, namespace or version, or significant character data directly inside the root. |
 | LimitExceeded | InputLimit, DepthLimit, EnvelopeLimit or RecordLimit | The entire remaining range is accessible as original input. |
 
 ## Record projection
+
+XML formatting whitespace (space, tab, CR and LF), comments and processing instructions between records are allowed. Other direct character data, including CDATA or character references containing a non-formatting character, makes the whole envelope unsupported. Its range remains available, its record list is empty, and decoding resumes after its closing delimiter.
 
 Only direct child elements of the root become records. `Ordinal` starts at zero in each frame. `RawStreamName` contains the value of the unqualified `S` attribute or null if absent. The stream names Output, Error, Warning, Verbose, Debug, Information and Progress are matched ordinally ignoring case. Missing means Output. An unrecognized label produces an unsupported record with stream Unknown.
 
@@ -45,3 +47,11 @@ Literal decoding expands lowercase-x `_xHHHH_` tokens in one left-to-right pass.
 Use the corresponding camel-case constructor arguments to lower any limit. All limits must be positive. An invalid value throws `ArgumentOutOfRangeException`. A null capture throws `ArgumentNullException`. Above the input limit the result contains a single frame. For other limits, completed earlier frames survive and the limiting envelope starts the final frame. It exposes no partial records.
 
 Caller cancellation throws `OperationCanceledException` and discards the document. Cancellation is checked during framing, XML reading and record processing. Reading one bounded XML token may finish before cancellation is observed. Raw XML, exception messages and capture contents are never included in diagnostic codes.
+
+## Compatibility across versions
+
+Frame offsets, stream classification, literal projection, limit handling and fallback diagnostics are observable parts of the package contract. A change can affect a host even when the C# signatures stay the same. Changes to these behaviors and newly supported record shapes are checked against existing raw-range reconstruction and fallback fixtures. The changelog identifies affected inputs, outcomes and any migration needed. An unknown XML protocol version produces an unsupported frame until explicitly supported by a package version.
+
+The package supplies two compile-time assets. Qualification targets for both are serviced .NET 10 and 11 on supported Windows x64, Linux x64 and macOS arm64. Modern .NET selects the net8.0 assembly by default. The additional .NET Framework 4.8.1 target on Windows 11 x64 selects netstandard2.0. The net8.0 asset name indicates the API floor. Windows PowerShell 5.1 and PowerShell 7 are capture producers. Consumers need only the library and an appropriate runtime. The trimmed self-contained .NET 10 smoke covers the quick start and documented fallback paths. Mobile, Unity, browser, general trimming and NativeAOT deployments are outside this qualification.
+
+Local 0.1.0 execution covers Windows 10 x64 and Ubuntu 24.04 x64 under WSL2. Qualification on supported Windows x64 and macOS arm64, including the separate Windows 11 Framework check, remains open.

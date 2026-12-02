@@ -78,6 +78,57 @@ public class DecoderTests
     }
 
     [Theory]
+    [InlineData("</Obj>")]
+    [InlineData("<?xml version='1.0'?><!-- lead --></p:Objs>")]
+    [InlineData("</Objs></Objs>")]
+    public void OrphanCloseConsumesMalformedRemainder(string close)
+    {
+        string first = Wrap("<S>first</S>");
+        string later = Wrap("<S>later</S>");
+        foreach (string tail in new[] { "", later, "\nnative", "\nnative\n" + later })
+        {
+            string remainder = Marker + close + tail;
+            var doc = Decode(first + remainder);
+            Assert.Equal(2, doc.Frames.Count);
+            Assert.Equal("first", Assert.Single(doc.Frames[0].Records).DisplayText);
+            var damaged = doc.Frames[1];
+            Assert.Equal(CliXmlDiagnosticCode.IncompleteEnvelope, damaged.DiagnosticCode);
+            Assert.Equal(remainder, doc.Input.Substring(damaged.Start, damaged.Length));
+        }
+    }
+
+    [Theory]
+    [InlineData("message")]
+    [InlineData("<![CDATA[ message ]]>")]
+    [InlineData("&#x41;")]
+    [InlineData("&#xA0;")]
+    public void RootCharacterDataPreservesUnsupportedEnvelope(string text)
+    {
+        foreach (string layout in new[] { text, text + "<S/>", "<S/>" + text, "<S/>" + text + "<S/>" })
+        {
+            string unsupported = Wrap(layout);
+            var doc = Decode(unsupported + Wrap("<S>next</S>"));
+            Assert.Equal(2, doc.Frames.Count);
+            var frame = doc.Frames[0];
+            Assert.Equal(CliXmlDiagnosticCode.UnsupportedEnvelope, frame.DiagnosticCode);
+            Assert.Empty(frame.Records);
+            Assert.Equal(unsupported, doc.Input.Substring(frame.Start, frame.Length));
+            Assert.Equal("next", Assert.Single(doc.Frames[1].Records).DisplayText);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" \r\n\t&#x20;<![CDATA[\t]]>")]
+    [InlineData("<!-- comment --><?sample data?>")]
+    public void FormattingBetweenRecordsIsIgnored(string formatting)
+    {
+        Assert.Equal(CliXmlFrameKind.Clixml, Assert.Single(Decode(Wrap(formatting)).Frames).Kind);
+        var frame = Assert.Single(Decode(Wrap(formatting + "<S>a&#x41;<![CDATA[b]]></S>" + formatting)).Frames);
+        Assert.Equal("aAb", Assert.Single(frame.Records).DisplayText);
+    }
+
+    [Theory]
     [InlineData("#< CLIXML")]
     [InlineData("#< CLIXML\n<Objs><S>unfinished")]
     [InlineData("#< CLIXML\n<!-- unfinished")]
