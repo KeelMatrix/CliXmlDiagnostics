@@ -6,10 +6,10 @@ public enum CliXmlDiagnosticCode
     /// <summary>No diagnostic.</summary>
     None,
 
-    /// <summary>The marker has no complete XML root.</summary>
+    /// <summary>The marker has no complete XML root. An interrupted opening or closing tag consumes the remainder.</summary>
     IncompleteEnvelope,
 
-    /// <summary>The delimited XML is invalid or contains prohibited markup.</summary>
+    /// <summary>The delimited XML is invalid or contains prohibited markup. Decoding resumes after this frame.</summary>
     InvalidXml,
 
     /// <summary>The root name, namespace, version or direct character content is unsupported.</summary>

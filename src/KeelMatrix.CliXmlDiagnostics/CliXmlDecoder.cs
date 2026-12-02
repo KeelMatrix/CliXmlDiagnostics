@@ -15,7 +15,7 @@ public static class CliXmlDecoder
     /// <param name="input">Captured text. The document retains this string.</param>
     /// <param name="options">Optional immutable budgets. Null uses the hard ceilings.</param>
     /// <param name="cancellationToken">Cancellation discards the entire operation.</param>
-    /// <returns>A complete partition including malformed, unsupported and over-limit data.</returns>
+    /// <returns>A complete partition. An interrupted tag leaves one record-free frame from its marker to the end of the input.</returns>
     /// <exception cref="ArgumentNullException">The capture is null.</exception>
     /// <exception cref="OperationCanceledException">Cancellation was requested.</exception>
     public static CliXmlDocument Decode(string input, CliXmlDecodeOptions? options = null,

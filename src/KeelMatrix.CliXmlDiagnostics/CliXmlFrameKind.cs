@@ -9,7 +9,7 @@ public enum CliXmlFrameKind
     /// <summary>A supported diagnostic envelope.</summary>
     Clixml,
 
-    /// <summary>An invalid or incomplete XML envelope.</summary>
+    /// <summary>A delimited invalid envelope or the remaining input from an incomplete envelope. Its record list is empty.</summary>
     Malformed,
 
     /// <summary>A well-formed envelope with an unrecognized root, version or direct character content.</summary>

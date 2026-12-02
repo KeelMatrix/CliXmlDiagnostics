@@ -29,6 +29,6 @@ The literal Error message ends in CRLF. The native trailer is accessible through
 
 The library operates synchronously in memory, with bounded input, XML depth, envelope count and record count. It exposes literal text including control characters. Apply your host's display escaping and redaction before showing untrusted captures. Both the `net8.0` and `netstandard2.0` assets work without a PowerShell runtime dependency.
 
-An unmatched closing tag before a root opens leaves the rest of the capture malformed. Significant text directly inside a root makes that envelope unsupported. Inspect the frame range for the original content.
+An interrupted opening or closing tag, or a closing tag before a root opens, keeps the entire remainder in one malformed frame with zero records. Earlier records remain available. Decoding resumes after a fully delimited invalid envelope. Significant text directly inside a root makes that envelope unsupported. Inspect the frame range for the original content.
 
 [0.1.0 decoder contract, runtime targets and limits](https://github.com/KeelMatrix/CliXmlDiagnostics/blob/main/docs/decoding.md) · [Troubleshooting](https://github.com/KeelMatrix/CliXmlDiagnostics#troubleshooting) · [MIT license](https://github.com/KeelMatrix/CliXmlDiagnostics/blob/main/LICENSE)

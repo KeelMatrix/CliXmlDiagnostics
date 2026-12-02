@@ -31,6 +31,15 @@ if (damaged.Input != orphan || damaged.Frames.Count != 1 ||
     damaged.Frames[0].Start != 0 || damaged.Frames[0].Length != orphan.Length || damaged.Frames[0].Records.Count != 0)
     throw new InvalidOperationException("An orphan close ended the damaged capture.");
 
+string interrupted = "#< CLIXML\n<Objs><S>early</S></Objs\n<X/>\n" + captured;
+var combined = CliXmlDecoder.Decode(captured + "\n" + interrupted);
+if (combined.Frames.Count != 3 || combined.Frames[0].Records[0].DisplayText != error.DisplayText ||
+    combined.Frames[1].Kind != CliXmlFrameKind.PlainText ||
+    combined.Frames[2].Kind != CliXmlFrameKind.Malformed || combined.Frames[2].DiagnosticCode != CliXmlDiagnosticCode.IncompleteEnvelope ||
+    combined.Frames[2].Start != captured.Length + 1 || combined.Frames[2].Length != interrupted.Length ||
+    combined.Frames[2].Records.Count != 0)
+    throw new InvalidOperationException("An interrupted closing tag exposed part of the damaged remainder.");
+
 var mixed = captured.Replace("<S S=\"Error\">", "direct text<S S=\"Error\">");
 var unsupported = CliXmlDecoder.Decode(mixed);
 if (unsupported.Frames[0].DiagnosticCode != CliXmlDiagnosticCode.UnsupportedEnvelope ||

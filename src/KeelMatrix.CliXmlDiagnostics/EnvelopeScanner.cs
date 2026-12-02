@@ -70,16 +70,20 @@ internal sealed class EnvelopeScanner
             }
 
             bool closing = Matches("</");
-            if (closing && depth == 0)
-                return CliXmlDiagnosticCode.IncompleteEnvelope;
-            if (!closing && ++depth > depthLimit)
-                return CliXmlDiagnosticCode.DepthLimit;
-
             Advance();
             if (!SkipTagEnd(declaration: false))
                 break;
 
-            if (closing || input[position - 2] == '/') depth--;
+            if (closing)
+            {
+                if (depth == 0) return CliXmlDiagnosticCode.IncompleteEnvelope;
+                depth--;
+            }
+            else
+            {
+                if (depth == depthLimit) return CliXmlDiagnosticCode.DepthLimit;
+                if (input[position - 2] != '/') depth++;
+            }
             if (depth == 0) return CliXmlDiagnosticCode.None;
         }
         return CliXmlDiagnosticCode.IncompleteEnvelope;
@@ -96,6 +100,8 @@ internal sealed class EnvelopeScanner
                 continue;
 
             char current = input[position];
+            // A literal '<' interrupts an ordinary tag, even inside an unfinished attribute.
+            if (!declaration && current == '<') return false;
             Advance();
             if (quote != '\0')
             {

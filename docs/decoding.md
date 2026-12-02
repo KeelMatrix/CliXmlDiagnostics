@@ -6,13 +6,15 @@
 
 A marker consists of the exact characters `#< CLIXML` followed by CRLF, CR, LF or the end of input. It starts a line or immediately follows a complete envelope. One initial U+FEFF before a marker occupies its own plain-text range. All other text between envelopes remains plain text, including native trailers. Empty input yields zero frames. The decoder cannot establish who produced a marker or reconstruct the relative ordering of two separately captured streams.
 
-Each frame starts at `Start` and spans `Length` UTF-16 code units. Concatenating those ranges in order reconstructs the input, including malformed text. The decoder stops at the root's closing delimiter, respecting XML declarations, quotes, comments and CDATA. A closing tag before any root opens, or a root that never closes, consumes the entire remainder. A delimited invalid XML document permits decoding to continue at its end.
+Each frame starts at `Start` and spans `Length` UTF-16 code units. Concatenating those ranges in order reconstructs the input, including malformed text. An opening, empty-element or closing tag must reach its own unquoted `>` before the next literal `<` or the end of input. A tag can span lines, and a quoted attribute can contain `>` or `&lt;`. A literal `<` interrupts the tag even inside a quoted value. Comments, CDATA, processing instructions and declarations have their own delimiters.
+
+If a tag is interrupted, a closing tag has no opening root, or the root stays open, the frame extends from its marker to the end of input. Earlier frames keep their records. The damaged frame has none, even when a child is complete or a later marker appears. When the root has a complete boundary, XML validation applies to that range and decoding resumes after it.
 
 | Frame kind | Diagnostic | Meaning |
 | --- | --- | --- |
 | PlainText | None | Ordinary text in the capture. |
 | Clixml | None | An `Objs` root in namespace `http://schemas.microsoft.com/powershell/2004/04` with unqualified `Version="1.1.0.1"`. A prefix is optional. Empty roots have zero records. |
-| Malformed | IncompleteEnvelope or InvalidXml | No complete root was found, or XML validation failed. DTDs are prohibited. |
+| Malformed | IncompleteEnvelope or InvalidXml | IncompleteEnvelope covers the remainder from its marker. InvalidXml covers a delimited root that failed validation, including one with a prohibited DTD. Both have zero records. |
 | Unsupported | UnsupportedEnvelope | An unrecognized root, namespace or version, or significant character data directly inside the root. |
 | LimitExceeded | InputLimit, DepthLimit, EnvelopeLimit or RecordLimit | The entire remaining range is accessible as original input. |
 
@@ -40,7 +42,7 @@ Literal decoding expands lowercase-x `_xHHHH_` tokens in one left-to-right pass.
 | Option | Default and maximum | Unit |
 | --- | ---: | --- |
 | MaxInputCodeUnits | 4,194,304 | UTF-16 code units in the input string |
-| MaxXmlDepth | 64 | Element levels, including the root |
+| MaxXmlDepth | 64 | Delimited element levels, including the root and empty elements |
 | MaxEnvelopes | 4,096 | Marked envelopes across the capture |
 | MaxRecords | 32,768 | Root-child elements across the capture |
 
@@ -54,4 +56,4 @@ Frame offsets, stream classification, literal projection, limit handling and fal
 
 The package supplies two compile-time assets. Qualification targets for both are serviced .NET 10 and 11 on supported Windows x64, Linux x64 and macOS arm64. Modern .NET selects the net8.0 assembly by default. The additional .NET Framework 4.8.1 target on Windows 11 x64 selects netstandard2.0. The net8.0 asset name indicates the API floor. Windows PowerShell 5.1 and PowerShell 7 are capture producers. Consumers need only the library and an appropriate runtime. The trimmed self-contained .NET 10 smoke covers the quick start and documented fallback paths. Mobile, Unity, browser, general trimming and NativeAOT deployments are outside this qualification.
 
-Local 0.1.0 execution covers Windows 10 x64 and Ubuntu 24.04 x64 under WSL2. Qualification on supported Windows x64 and macOS arm64, including the separate Windows 11 Framework check, remains open.
+Both assets have been exercised on .NET 10 and 11 on Ubuntu 24.04 x64 under WSL2 and on Windows 10 x64 build 19045. The Windows 10 consumer also exercised .NET Framework 4.8.1. Deployment on supported Windows x64 and macOS arm64 with .NET 10 and 11, and on Windows 11 x64 with .NET Framework 4.8.1, is unverified.

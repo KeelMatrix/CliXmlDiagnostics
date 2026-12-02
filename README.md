@@ -42,7 +42,7 @@ Package 0.1.0 supplies `net8.0` and `netstandard2.0` assemblies using framework 
 ## Troubleshooting
 
 - **An entire capture is plain text.** Check whether the producer wrote the exact marker on its own line. Already-readable native output needs no conversion.
-- **A frame is malformed or unsupported.** Inspect its original range. A closing tag without an opening root leaves the rest of the capture malformed. Meaningful text directly between root children makes the whole delimited envelope unsupported. For an incomplete envelope, recover a complete capture from the producer if possible.
+- **A frame is malformed or unsupported.** Inspect its original range. An interrupted opening or closing tag, or a closing tag without an opening root, leaves one malformed frame from its marker to the end of the capture. Only earlier completed frames can contribute records. A fully delimited invalid envelope permits decoding to resume. Meaningful text directly between root children makes the whole delimited envelope unsupported. For an incomplete envelope, recover a complete capture from the producer if possible.
 - **A record has no display text.** Inspect its disposition and raw stream label. Unknown streams, references and ambiguous object layouts stay available in the original frame.
 - **A limit was reached.** Check the frame diagnostic and the caller's configured limits. Bound capture size at its source. Splitting in the middle of an envelope can make both pieces undecodable.
 

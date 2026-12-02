@@ -98,6 +98,65 @@ public class DecoderTests
     }
 
     [Theory]
+    [InlineData("<Objs\n<X/>\nnative")]
+    [InlineData("<Objs><S/></Objs")]
+    [InlineData("<Objs Version='1.1.0.1'")]
+    [InlineData("<Objs/")]
+    [InlineData("<Objs><S>early</S><Child/</Objs>")]
+    [InlineData("<Objs><S>early</S><Child></Child</Objs>")]
+    [InlineData("<Objs a='x<X a='/>")]
+    [InlineData("<Objs a=\"x<X a=\"/>")]
+    [InlineData("<Objs a='x<y'/>")]
+    [InlineData("<Objs<!--x--><X/>")]
+    [InlineData("<Objs<![CDATA[x]]><X/>")]
+    [InlineData("<Objs<?pi x?><X/>")]
+    public void InterruptedTagRetainsRemainder(string fragment)
+    {
+        string first = Wrap("<S>first</S>");
+        string remainder = Marker + fragment + "\n" + Wrap("<S>later</S>");
+        var doc = Decode(first + remainder);
+        Assert.Equal(2, doc.Frames.Count);
+        var previous = doc.Frames[0];
+        Assert.Equal((0, first.Length, CliXmlFrameKind.Clixml, CliXmlDiagnosticCode.None),
+            (previous.Start, previous.Length, previous.Kind, previous.DiagnosticCode));
+        Assert.Equal("first", Assert.Single(previous.Records).DisplayText);
+        var damaged = doc.Frames[1];
+        Assert.Equal((first.Length, remainder.Length, CliXmlFrameKind.Malformed, CliXmlDiagnosticCode.IncompleteEnvelope),
+            (damaged.Start, damaged.Length, damaged.Kind, damaged.DiagnosticCode));
+        Assert.Empty(damaged.Records);
+    }
+
+    [Theory]
+    [InlineData("'")]
+    [InlineData("\"")]
+    public void DelimitedMultilineTagAllowsFollowingEnvelope(string quote)
+    {
+        string complete = Marker + $"<Objs xmlns='{Ns}' Version='1.1.0.1'\n a={quote}1>0 &lt; 2{quote}>" +
+            "<S>ok</S></Objs \t>";
+        string later = Wrap("<S>later</S>");
+        var doc = Decode(complete + later);
+        Assert.Equal(new[] { complete, later }, doc.Frames.Select(f => doc.Input.Substring(f.Start, f.Length)));
+        Assert.Equal(new[] { "ok", "later" }, doc.Frames.Select(f => Assert.Single(f.Records).DisplayText));
+    }
+
+    [Fact]
+    public void DelimitedMismatchRetainsFollowingRecord()
+    {
+        string invalid = Wrap("<S></T>");
+        string later = Wrap("<S>later</S>");
+        var doc = Decode(invalid + later);
+        Assert.Equal(2, doc.Frames.Count);
+        var failed = doc.Frames[0];
+        Assert.Equal((0, invalid.Length, CliXmlFrameKind.Malformed, CliXmlDiagnosticCode.InvalidXml),
+            (failed.Start, failed.Length, failed.Kind, failed.DiagnosticCode));
+        Assert.Empty(failed.Records);
+        var next = doc.Frames[1];
+        Assert.Equal((invalid.Length, later.Length, CliXmlFrameKind.Clixml, CliXmlDiagnosticCode.None),
+            (next.Start, next.Length, next.Kind, next.DiagnosticCode));
+        Assert.Equal("later", Assert.Single(next.Records).DisplayText);
+    }
+
+    [Theory]
     [InlineData("message")]
     [InlineData("<![CDATA[ message ]]>")]
     [InlineData("&#x41;")]

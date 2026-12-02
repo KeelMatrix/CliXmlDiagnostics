@@ -94,6 +94,24 @@ public class BudgetTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData("<S", CliXmlFrameKind.Malformed, CliXmlDiagnosticCode.IncompleteEnvelope)]
+    [InlineData("<S/></Objs>", CliXmlFrameKind.LimitExceeded, CliXmlDiagnosticCode.DepthLimit)]
+    public void DepthBudgetCountsOnlyDelimitedChildren(string child, CliXmlFrameKind kind, CliXmlDiagnosticCode code)
+    {
+        string first = Wrap("");
+        string remainder = Marker + "<Objs>" + child;
+        var doc = Decode(first + remainder, new CliXmlDecodeOptions(maxXmlDepth: 1));
+        Assert.Equal(2, doc.Frames.Count);
+        var previous = doc.Frames[0];
+        Assert.Equal((0, first.Length, CliXmlFrameKind.Clixml, CliXmlDiagnosticCode.None),
+            (previous.Start, previous.Length, previous.Kind, previous.DiagnosticCode));
+        Assert.Empty(previous.Records);
+        var frame = doc.Frames[1];
+        Assert.Equal((first.Length, remainder.Length, kind, code), (frame.Start, frame.Length, frame.Kind, frame.DiagnosticCode));
+        Assert.Empty(frame.Records);
+    }
+
     [Fact]
     public void GeneratedCapturesAlwaysReconstruct()
     {
