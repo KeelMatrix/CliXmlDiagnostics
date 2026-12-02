@@ -18,10 +18,12 @@ $version = $Matches[1]
 $feedPath = [Security.SecurityElement]::Escape((Resolve-Path -LiteralPath $Feed).Path)
 $parent = (Resolve-Path -LiteralPath $Scratch).Path
 $consumerDir = Join-Path $parent ('clixml-consumer-' + [guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path $consumerDir
+$projectDir = Join-Path $consumerDir 'project'
+$null = New-Item -ItemType Directory -Path $projectDir -Force
 $oldPackages = $env:NUGET_PACKAGES
-Push-Location -LiteralPath $consumerDir
+Push-Location -LiteralPath $projectDir
 try {
+    # Keep cached DLLs outside the SDK's project-wide candidate assembly search.
     $env:NUGET_PACKAGES = Join-Path $consumerDir 'packages'
     $extra = ''
     if ($UseStandardAsset -and $Framework -ne 'net481') {
@@ -59,7 +61,7 @@ $extra
         $rid = [Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
         dotnet publish -c Release -r $rid --self-contained true -p:PublishTrimmed=true -p:ILLinkTreatWarningsAsErrors=true -o publish
         $name = if ($IsWindows) { 'Consumer.exe' } else { 'Consumer' }
-        & (Join-Path $consumerDir "publish/$name") $expected
+        & (Join-Path $projectDir "publish/$name") $expected
     } else {
         dotnet restore --configfile NuGet.config
         dotnet run -c Release --no-restore -- $expected
