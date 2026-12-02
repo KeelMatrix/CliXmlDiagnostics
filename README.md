@@ -37,7 +37,7 @@ The result retains the input until you release the document. Captures may contai
 
 ## Compatibility
 
-Package 0.1.0 supplies `net8.0` and `netstandard2.0` assemblies using framework XML APIs. Its deployment qualification targets are serviced .NET 10 and 11 on Windows x64, Linux x64 and macOS arm64, plus .NET Framework 4.8.1 on Windows 11 x64. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. The [versioned decoder contract](docs/decoding.md#compatibility-across-versions) describes asset selection, the trimmed smoke test and how behavior changes are recorded.
+Both assemblies in 0.1.0 (`net8.0` and `netstandard2.0`) passed package-consumer tests on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. [Tested versions, asset selection and compatibility limits](docs/decoding.md#compatibility-across-versions)
 
 ## Troubleshooting
 

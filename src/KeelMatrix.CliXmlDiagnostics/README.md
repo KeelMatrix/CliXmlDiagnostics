@@ -27,7 +27,9 @@ Console.WriteLine(document.Input.Substring(trailer.Start, trailer.Length));
 
 The literal Error message ends in CRLF. The native trailer is accessible through the next frame's range. Frame offsets count UTF-16 code units in the same string you passed to `Decode`. Unsupported records have a null display value. Inspect the containing frame to see the original data.
 
-The library operates synchronously in memory, with bounded input, XML depth, envelope count and record count. It exposes literal text including control characters. Apply your host's display escaping and redaction before showing untrusted captures. Both the `net8.0` and `netstandard2.0` assets work without a PowerShell runtime dependency.
+The library operates synchronously in memory, with bounded input, XML depth, envelope count and record count. It exposes literal text including control characters. Apply your host's display escaping and redaction before showing untrusted captures.
+
+Both packaged assemblies (`net8.0` and `netstandard2.0`) passed on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. Neither requires PowerShell. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred. [Tested versions and compatibility limits](https://github.com/KeelMatrix/CliXmlDiagnostics/blob/main/docs/decoding.md#compatibility-across-versions)
 
 An interrupted opening or closing tag, or a closing tag before a root opens, keeps the entire remainder in one malformed frame with zero records. Earlier records remain available. Decoding resumes after a fully delimited invalid envelope. Significant text directly inside a root makes that envelope unsupported. Inspect the frame range for the original content.
 

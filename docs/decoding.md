@@ -54,6 +54,14 @@ Caller cancellation throws `OperationCanceledException` and discards the documen
 
 Frame offsets, stream classification, literal projection, limit handling and fallback diagnostics are observable parts of the package contract. A change can affect a host even when the C# signatures stay the same. Changes to these behaviors and newly supported record shapes are checked against existing raw-range reconstruction and fallback fixtures. The changelog identifies affected inputs, outcomes and any migration needed. An unknown XML protocol version produces an unsupported frame until explicitly supported by a package version.
 
-The package supplies two compile-time assets. Qualification targets for both are serviced .NET 10 and 11 on supported Windows x64, Linux x64 and macOS arm64. Modern .NET selects the net8.0 assembly by default. The additional .NET Framework 4.8.1 target on Windows 11 x64 selects netstandard2.0. The net8.0 asset name indicates the API floor. Windows PowerShell 5.1 and PowerShell 7 are capture producers. Consumers need only the library and an appropriate runtime. The trimmed self-contained .NET 10 smoke covers the quick start and documented fallback paths. Mobile, Unity, browser, general trimming and NativeAOT deployments are outside this qualification.
+NuGet selects `net8.0` by default on .NET 10 and 11. The asset name indicates the API floor. Each environment below passed the quick start and fallback checks in a fresh package consumer, once with the default assembly and once with `netstandard2.0`.
 
-Both assets have been exercised on .NET 10 and 11 on Ubuntu 24.04 x64 under WSL2 and on Windows 10 x64 build 19045. The Windows 10 consumer also exercised .NET Framework 4.8.1. Deployment on supported Windows x64 and macOS arm64 with .NET 10 and 11, and on Windows 11 x64 with .NET Framework 4.8.1, is unverified.
+| Tested operating system | Process architecture | Tested .NET runtimes |
+| --- | --- | --- |
+| Windows Server 2025 Datacenter, build 26100 | x64 | 10.0.15 and 11.0.0 |
+| Ubuntu 24.04.5 | x64 | 10.0.15 and 11.0.0 |
+| macOS 15.8.2 | arm64 | 10.0.15 and 11.0.0 |
+
+On .NET Framework 4.8.1, NuGet selected `netstandard2.0` and the same checks passed on Windows Server 2025 x64 and Windows 10 x64 build 19045. Windows 11 x64 compatibility is inferred from those runs, the shared framework and the decoder's use of managed string and XML APIs. A native Windows 11 run remains unverified. [Microsoft's .NET Framework and Windows version table](https://learn.microsoft.com/en-us/dotnet/framework/install/versions-and-dependencies#net-framework-481)
+
+Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need only the library and an appropriate runtime. A self-contained trimmed .NET 10 consumer passed the quick start and fallback checks on Ubuntu x64. Mobile, Unity, browser, general trimming and NativeAOT deployments are outside this qualification.
