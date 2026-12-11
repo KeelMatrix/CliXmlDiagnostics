@@ -81,7 +81,7 @@ class MaintenanceChecks(unittest.TestCase):
                         path.write_text(finalized + "\n" + marker)
                         result = subprocess.run(command, cwd=root, capture_output=True, text=True)
                         self.assertNotEqual(0, result.returncode)
-                        self.assertIn(f"{path}: {message}", result.stderr)
+                        self.assertIn(f"{path.resolve()}: {message}", result.stderr)
                 path.write_text(finalized)
 
     def test_catalog_matches_all_packable_projects(self):
