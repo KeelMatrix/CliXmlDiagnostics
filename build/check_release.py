@@ -1,4 +1,4 @@
-"""Validate a version tag against the package, install commands and dated release entry."""
+"""Validate a version tag against the package, finalized READMEs and dated release entry."""
 from datetime import date
 from pathlib import Path
 import re
@@ -12,6 +12,28 @@ CATEGORIES = {"Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"}
 INITIAL_HISTORY = re.compile(
     r"\b(now|no\s+longer|previously|formerly|used\s+to|fixed|fixes|corrected|resolved|"
     r"addressed|this\s+removes|this\s+fixes|changed\s+from)\b", re.IGNORECASE)
+
+
+def check_release_readme(text, version, location):
+    # GitHub renders the notice as a block quote, which can wrap across lines.
+    prose = " ".join(re.sub(r"(?m)^[ \t]*>[ \t]?", "", text).lower().split())
+    markers = {
+        "unreleased notice": ("this project is currently under active development and has not yet been released",
+                              "the nuget package is not available at this time",
+                              "installation instructions are provided in anticipation of the first public release"),
+        "unreleased badge": ("![status: unreleased]", "img.shields.io/badge/status-unreleased-yellow"),
+    }
+    for marker, phrases in markers.items():
+        if any(phrase in prose for phrase in phrases):
+            raise ValueError(f"{location}: {marker}")
+    lines = text.splitlines()
+    if any(re.fullmatch(r"#{1,6}\s+Installation\s+\(Coming Soon\)(?:\s+#+)?", line.strip(), re.I)
+           for line in lines):
+        raise ValueError(f"{location}: coming-soon heading")
+    if lines.count("## Install") != 1:
+        raise ValueError(f"{location}: expected one ## Install heading")
+    if re.findall(r"(?m)^dotnet add package " + re.escape(ID) + r" --version (\S+)\r?$", text) != [version]:
+        raise ValueError("Install version mismatch in " + str(location))
 
 
 def release_notes(tag, version, changelog):
@@ -52,6 +74,5 @@ if __name__ == "__main__":
     version = subprocess.check_output(["dotnet", "msbuild", str(project), "-getProperty:PackageVersion"],
                                       cwd=ROOT, text=True).strip()
     for path in (ROOT / "README.md", project / "README.md"):
-        if re.findall(r"(?m)^dotnet add package " + re.escape(ID) + r" --version (\S+)$", path.read_text()) != [version]:
-            raise ValueError("Install version mismatch in " + str(path))
+        check_release_readme(path.read_text(encoding="utf-8-sig"), version, path)
     print(release_notes(sys.argv[1], version, (ROOT / "CHANGELOG.md").read_text()))

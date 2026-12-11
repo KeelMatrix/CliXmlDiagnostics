@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Validate release notes and package version
+      - name: Validate tagged READMEs, release notes and package version
         run: python3 build/check_release.py "$GITHUB_REF_NAME"
   validate:
     needs: version
@@ -47,7 +47,7 @@ jobs:
       - name: Verify downloaded archives and release version
         run: |
           python3 build/check_release.py "$GITHUB_REF_NAME"
-          python3 build/inspect_package.py artifacts/packages
+          python3 build/inspect_package.py artifacts/packages --release
       - uses: NuGet/login@v1
         id: login
         with:

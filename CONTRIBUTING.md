@@ -14,7 +14,15 @@ The source check builds both targets. Its .NET 10 test project exercises the net
 
 Each consumer run installs the archive into a fresh project and package cache and removes them on exit. On modern .NET run the command above once normally for net8.0 and again with `-UseStandardAsset` for netstandard2.0. Install SDK 11 and repeat with `-Framework net11.0` for .NET 11. Use `-Trim` for a self-contained trimmed smoke. Use `-Framework net481` on Windows with .NET Framework 4.8.1 installed for natural .NET Standard asset selection.
 
-Direct dependency versions are in `Directory.Packages.props`. After finalizing release notes, run `python build/check_release.py v0.1.0` (substitute the intended version for later releases) before tagging. The release workflow runs the same check. The first release has one Added section describing its capabilities. Later releases use the categories appropriate to changes since the preceding published version.
+Direct dependency versions are in `Directory.Packages.props`.
+
+### Prepare a release
+
+Keep the unreleased badge, notice and installation heading in the root README throughout first-release review. After the candidate is accepted, remove the badge and notice, restore `## Install`, and verify the install command and affected links. Make these changes in the same pre-tag commit that finalizes `CHANGELOG.md`. Describe the initial capabilities under Added. For later releases, use the categories appropriate to changes since the preceding published version.
+
+Build the packages on that commit with `./build/check.ps1`. Run `python build/check_release.py v0.1.0` and `python build/inspect_package.py artifacts/packages --release` (use the intended tag for later versions). The tag workflow repeats these checks against the tagged source and the downloaded archives before publishing. Tag only after independent verification, successful CI and authorization for that exact commit.
+
+If first publication is postponed or fails, verify availability on NuGet.org. While the package is still unpublished, restore the markers on the default branch. If it is published, document any installation problem against the published version.
 
 The allocation regression uses a roughly one-million-code-unit capture with 25,000 records. Its 128 MiB managed allocation budget allows runtime and runner variation while detecting per-record copies of the envelope. The test logs allocation and elapsed time. Consumers should measure their own capture sizes and workload.
 

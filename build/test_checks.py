@@ -1,10 +1,21 @@
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from check_release import release_notes
+from check_release import check_release_readme, release_notes
 from inspect_package import check_catalog, check_tags, ID, PROJECT, REPOSITORY, ROOT
+
+
+README_MARKERS = {
+    "unreleased badge": "![Status: Unreleased](https://img.shields.io/badge/Status-Unreleased-yellow)",
+    "unreleased notice": ("> [!IMPORTANT]\n> This project is currently under active development and has not yet\n"
+                          "> been released. The NuGet package is not available at this time.\n"
+                          "> Installation instructions are provided in anticipation of the first\n> public release."),
+    "coming-soon heading": "## Installation (Coming Soon)",
+}
 
 
 IGNORE_CASES = {
@@ -29,6 +40,50 @@ def check_ignores(directory):
 
 
 class MaintenanceChecks(unittest.TestCase):
+    def test_release_install_section(self):
+        command = f"dotnet add package {ID} --version 0.1.0"
+        finalized = "## Install\r\n\r\n```sh\r\n" + command + "\r\n```\r\n"
+        check_release_readme(finalized, "0.1.0", "README")
+        for heading in ("## Setup", "## Install\n## Install"):
+            with self.subTest(heading=heading), self.assertRaisesRegex(ValueError, "expected one ## Install"):
+                check_release_readme(finalized.replace("## Install", heading), "0.1.0", "README")
+        for install in ("", command.replace("0.1.0", "0.2.0"), command + "\n" + command):
+            with self.subTest(install=install), self.assertRaisesRegex(ValueError, "Install version mismatch"):
+                check_release_readme(finalized.replace(command, install), "0.1.0", "README")
+
+    def test_tagged_readmes(self):
+        # Exercise the tag workflow command on a finalized checkout fixture.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "src" / ID
+            project.mkdir(parents=True)
+            (root / "build").mkdir()
+            shutil.copyfile(ROOT / "global.json", root / "global.json")
+            script = root / "build/check_release.py"
+            shutil.copyfile(ROOT / "build/check_release.py", script)
+            (project / (ID + ".csproj")).write_text(
+                '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework>'
+                '<Version>0.1.0</Version></PropertyGroup></Project>')
+            (root / "CHANGELOG.md").write_text(
+                "## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- Decode captures.\n")
+            finalized = ("> [!IMPORTANT]\n> Escape untrusted output.\n\n## Install\n\n"
+                         f"```sh\ndotnet add package {ID} --version 0.1.0\n```\n")
+            paths = (root / "README.md", project / "README.md")
+            for path in paths:
+                path.write_text(finalized)
+            command = [sys.executable, str(script), "v0.1.0"]
+            good = subprocess.run(command, cwd=root, capture_output=True, text=True)
+            self.assertEqual(0, good.returncode, good.stderr)
+            self.assertIn("Decode captures.", good.stdout)
+            for path in paths:
+                for message, marker in README_MARKERS.items():
+                    with self.subTest(path=path, marker=message):
+                        path.write_text(finalized + "\n" + marker)
+                        result = subprocess.run(command, cwd=root, capture_output=True, text=True)
+                        self.assertNotEqual(0, result.returncode)
+                        self.assertIn(f"{path}: {message}", result.stderr)
+                path.write_text(finalized)
+
     def test_catalog_matches_all_packable_projects(self):
         source = (ROOT / "keelmatrix.website.json").read_text()
         props = {"IsPackable": "true", "PackageId": ID, "PackageTags": "keelmatrix-primary;keelmatrix-public-product",

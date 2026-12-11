@@ -1,10 +1,18 @@
 # KeelMatrix.CliXmlDiagnostics
 
+![Status: Unreleased](https://img.shields.io/badge/Status-Unreleased-yellow)
+
 Decode captured PowerShell CLIXML diagnostics and preserve adjacent ordinary text without hosting PowerShell.
 
 Use this .NET library when an installer, build host or support tool receives a PowerShell CLIXML stderr capture mixed with native output, such as a PsExec trailer. Each frame points into the original string, including data the decoder could not interpret.
 
-## Install
+> [!IMPORTANT]
+> This project is currently under active development and has not yet
+> been released. The NuGet package is not available at this time.
+> Installation instructions are provided in anticipation of the first
+> public release.
+
+## Installation (Coming Soon)
 
 ```sh
 dotnet add package KeelMatrix.CliXmlDiagnostics --version 0.1.0

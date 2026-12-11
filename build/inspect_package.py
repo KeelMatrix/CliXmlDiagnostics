@@ -1,13 +1,15 @@
 """Inspect the shipping and symbol archives in place. Run from the repository root."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
 import struct
 import subprocess
-import sys
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
+
+from check_release import check_release_readme
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "src/KeelMatrix.CliXmlDiagnostics/KeelMatrix.CliXmlDiagnostics.csproj"
@@ -76,7 +78,7 @@ def check_identity(archive, version, sha):
     return meta
 
 
-def check(feed):
+def check(feed, release=False):
     paths = [ROOT / path for path in subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.csproj"], cwd=ROOT,
         text=True).splitlines()]
@@ -100,7 +102,10 @@ def check(feed):
         check_tags(packed_tags)
         require(sorted(packed_tags) == sorted(tags), "Packed tags differ")
         require(not meta.findall(".//{*}dependency"), "Unexpected runtime dependency")
-        require(package.read("README.md") == (PROJECT.parent / "README.md").read_bytes(), "Packed README mismatch")
+        packed_readme = package.read("README.md")
+        if release:
+            check_release_readme(packed_readme.decode("utf-8-sig"), p["PackageVersion"], "Packed README.md")
+        require(packed_readme == (PROJECT.parent / "README.md").read_bytes(), "Packed README mismatch")
         require(package.read("LICENSE") == (ROOT / "LICENSE").read_bytes(), "Packed license mismatch")
         icon = package.read("icon.png")
         require(icon == (ROOT / "icon.png").read_bytes(), "Icon byte mismatch")
@@ -122,4 +127,8 @@ def check(feed):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("feed", type=Path)
+    parser.add_argument("--release", action="store_true", help="Require finalized installation text in the package README.")
+    args = parser.parse_args()
+    check(args.feed, args.release)
