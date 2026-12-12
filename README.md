@@ -45,7 +45,7 @@ The result retains the input until you release the document. Captures may contai
 
 ## Compatibility
 
-Both assemblies in 0.1.0 (`net8.0` and `netstandard2.0`) passed package-consumer tests on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. [Tested versions, asset selection and compatibility limits](docs/decoding.md#compatibility-across-versions)
+Both assemblies in 0.1.0 (`net8.0` and `netstandard2.0`) passed package-consumer tests on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred from those tests. A native Windows 11 x64 run remains unverified. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. [Tested versions, asset selection and compatibility limits](docs/decoding.md#compatibility-across-versions)
 
 ## Troubleshooting
 

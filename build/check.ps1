@@ -13,6 +13,7 @@ try {
     dotnet build $solution -c Release --no-restore -warnaserror -p:ContinuousIntegrationBuild=true
     dotnet test tests/CliXmlDiagnostics.Tests -c Release --no-build --logger 'console;verbosity=normal'
     if ($IsWindows) { & ./build/test_producers.ps1 }
+    & ./build/test_consumer_checks.ps1
     python -B build/test_checks.py
     $audit = dotnet package list --project $solution --vulnerable --include-transitive --no-restore --format json | ConvertFrom-Json
     if ($audit.problems -or !$audit.projects -or @($audit.projects.frameworks | Where-Object { $_.topLevelPackages -or $_.transitivePackages }).Count) {

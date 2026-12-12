@@ -54,14 +54,16 @@ Caller cancellation throws `OperationCanceledException` and discards the documen
 
 Frame offsets, stream classification, literal projection, limit handling and fallback diagnostics are observable parts of the package contract. A change can affect a host even when the C# signatures stay the same. Changes to these behaviors and newly supported record shapes are checked against existing raw-range reconstruction and fallback fixtures. The changelog identifies affected inputs, outcomes and any migration needed. An unknown XML protocol version produces an unsupported frame until explicitly supported by a package version.
 
-NuGet selects `net8.0` by default on .NET 10 and 11. The asset name indicates the API floor. Each environment below passed the quick start and fallback checks in a fresh package consumer, once with the default assembly and once with `netstandard2.0`.
+NuGet selects `net8.0` by default on .NET 10 and 11. The asset name indicates the API floor. These package tests ran the quick start and fallback cases in fresh consumers, first with the default assembly and then with an explicit reference to the package's `netstandard2.0` assembly.
 
 | Tested operating system | Process architecture | Tested .NET runtimes |
 | --- | --- | --- |
-| Windows Server 2025 Datacenter, build 26100 | x64 | 10.0.15 and 11.0.0 |
-| Ubuntu 24.04.5 | x64 | 10.0.15 and 11.0.0 |
-| macOS 15.8.2 | arm64 | 10.0.15 and 11.0.0 |
+| Windows Server 2025 Datacenter, build 26100 | x64 | 10.0.16 and 11.0.1 |
+| Ubuntu 24.04.5 | x64 | 10.0.16 and 11.0.1 |
+| macOS 15.8.3 | arm64 | 10.0.16 and 11.0.1 |
 
-On .NET Framework 4.8.1, NuGet selected `netstandard2.0` and the same checks passed on Windows Server 2025 x64 and Windows 10 x64 build 19045. Windows 11 x64 compatibility is inferred from those runs, the shared framework and the decoder's use of managed string and XML APIs. A native Windows 11 run remains unverified. [Microsoft's .NET Framework and Windows version table](https://learn.microsoft.com/en-us/dotnet/framework/install/versions-and-dependencies#net-framework-481)
+The .NET Framework 4.8.1 consumer uses a normal package reference. NuGet selected `netstandard2.0` on Windows Server 2025 x64 (build 26100) and Windows 10 x64 (build 19045). Both passed. These results describe test hosts and do not extend their support lifetimes.
+
+**Windows 11 x64 remains untested.** Compatibility is inferred from the shared [Framework 4.8.1 runtime](https://learn.microsoft.com/en-us/dotnet/framework/install/versions-and-dependencies#net-framework-481) and the managed XML and string operations exercised on those two hosts. Windows Server and Windows 11 can share a build number. The [Windows 11 package test](../CONTRIBUTING.md#windows-11-x64-package-test) checks the client edition, OS and process architectures, runtime and exact assembly loaded from the package.
 
 Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need only the library and an appropriate runtime. A self-contained trimmed .NET 10 consumer passed the quick start and fallback checks on Ubuntu x64. Mobile, Unity, browser, general trimming and NativeAOT deployments are outside this qualification.
