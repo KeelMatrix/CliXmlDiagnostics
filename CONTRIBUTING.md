@@ -14,6 +14,8 @@ The source check builds both targets. Its .NET 10 test project exercises the net
 
 Each consumer run installs the archive into a fresh project and package cache and removes them on exit. On modern .NET run the command above once normally for net8.0 and again with `-UseStandardAsset` for netstandard2.0. Install SDK 11 and repeat with `-Framework net11.0` for .NET 11. Use `-Trim` for a self-contained trimmed smoke. Use `-Framework net481` on Windows with .NET Framework 4.8.1 installed for natural .NET Standard asset selection.
 
+GitHub runs [Validate](.github/workflows/validate.yml) on pushes to `main` and when a pull request opens, reopens or receives new commits. In the `main` commit history, open the status next to your commit. Confirm that the run triggered by the push passed the package job and all six consumer jobs.
+
 Direct dependency versions are in `Directory.Packages.props`.
 
 ### Prepare a release
