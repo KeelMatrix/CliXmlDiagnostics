@@ -1,18 +1,10 @@
 # KeelMatrix.CliXmlDiagnostics
 
-![Status: Unreleased](https://img.shields.io/badge/Status-Unreleased-yellow)
-
 Decode captured PowerShell CLIXML diagnostics and preserve adjacent ordinary text without hosting PowerShell.
 
 Use this .NET library when an installer, build host or support tool receives a PowerShell CLIXML stderr capture mixed with native output, such as a PsExec trailer. Each frame points into the original string, including data the decoder could not interpret.
 
-> [!IMPORTANT]
-> This project is currently under active development and has not yet
-> been released. The NuGet package is not available at this time.
-> Installation instructions are provided in anticipation of the first
-> public release.
-
-## Installation (Coming Soon)
+## Install
 
 ```sh
 dotnet add package KeelMatrix.CliXmlDiagnostics --version 0.1.0
@@ -45,7 +37,7 @@ The result retains the input until you release the document. Captures may contai
 
 ## Compatibility
 
-Both assemblies in 0.1.0 (`net8.0` and `netstandard2.0`) passed package-consumer tests on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred from those tests. A native Windows 11 x64 run remains unverified. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. [Tested versions, asset selection and compatibility limits](docs/decoding.md#compatibility-across-versions)
+Both assemblies in 0.1.0 (`net8.0` and `netstandard2.0`) passed package-consumer tests on .NET 10 and 11 on Windows Server 2025 x64, Ubuntu 24.04 x64 and macOS 15 arm64. On .NET Framework 4.8.1, NuGet selected `netstandard2.0` on Windows Server 2025 x64 and Windows 10 x64. Windows 11 x64 compatibility is inferred from those tests. We did not test 0.1.0 directly on Windows 11 x64. Windows PowerShell 5.1 and PowerShell 7 can produce captures. Consumers need no PowerShell installation. [Tested versions, asset selection and compatibility limits](docs/decoding.md#compatibility-across-versions)
 
 ## Troubleshooting
 
